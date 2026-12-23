@@ -142,7 +142,7 @@ if re.search(
 ) or re.search(r"\bwrangler\s+d1\s+(execute|migrations\s+apply)\b", cmd):
     deny(
         "direct DB access via Bash blocked. Report the exact statement(s) to the user "
-        "and let them execute (fable-coding section 4)."
+        "and let them execute (fable-coding, Database operations)."
     )
 
 # Every deny rule passed; surface the recursive delete for confirmation (ADR 0016).

@@ -7,7 +7,7 @@
     {
       "name": "wanyaldee-skills",
       "source": "./",
-      "description": "Wanyaldee's Skills Package: coding discipline, dev philosophy, Fable 5 prompting, memory discipline + audit, plus two mods (context-handoff, sticky-notes)."
+      "description": "Wanyaldee's Skills Package: coding discipline, dev philosophy, prompting for current Claude models, memory discipline + audit, plus two mods (context-handoff, sticky-notes)."
     }
   ]
 }

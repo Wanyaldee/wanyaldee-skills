@@ -1,26 +1,24 @@
 ---
 name: memory-discipline
-description: Rules for writing and maintaining persistent auto-memory (memory/*.md + MEMORY.md index). Use when saving a lesson, preference, decision, or project fact to memory, when updating or reorganizing existing memories, or when a recalled memory contradicts the current state of the code or environment.
+description: Use when saving a lesson, preference, decision, or project fact to persistent auto-memory (memory/*.md and the MEMORY.md index), when updating or reorganizing memories, or when a recalled memory contradicts the current state of the code or environment.
 ---
 
 # Memory discipline
 
-Memory is only useful if a future session can trust it. Every rule here exists
-because its violation was observed in a real memory audit (2026-07-04): spec
-dumps that duplicated the repo, files missing from the index, and a memory
-that became false the same day it was written.
+Additions to Claude Code's own memory instructions. Memory is only useful if a
+future session can trust it. The usual ways it fails are spec dumps that
+duplicate the repo, files missing from the index, and facts that went stale.
 
 ## What goes in
 
-- Mixing durable and volatile facts in one file rots it partially — split
-  them; volatile state (progress, decisions under review) gets its own file,
-  one expected to be rewritten.
+- Keep durable and volatile facts in separate files. Progress and decisions
+  under review get their own file, one expected to be rewritten. Mixed in, they
+  make the durable facts untrustworthy too.
 - Open questions are worth saving, but only **with an owner** — "pending:
   Okada-san confirming X." An unresolved point tied to who resolves it is a
   first-class fact.
 - A spec, architecture, or plan that already lives in `docs/` gets a pointer
-  and the non-obvious delta, never a copy. Copying it is the spec-dump
-  failure above.
+  and the non-obvious delta, never a copy.
 
 ## Format
 
@@ -50,5 +48,3 @@ worse than no memory: it is trusted and wrong.
 
 Append a dated correction when history matters, rewrite when it doesn't. A
 superseded plan shrinks to a pointer at the document that replaced it.
-
-Before saving, check the index for a file that already covers the topic.
