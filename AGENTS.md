@@ -35,7 +35,7 @@ Code understands. To use this guidance somewhere else:
    file to `DIR/AGENTS.md` instead. Or copy this file (or a single
    `skills/<name>/AGENTS.md` fragment) into the target project by hand.
 3. Adjust anything environment-specific before relying on it as-is —
-   "Stack notes" in the coding-discipline section below, and the
+   "Stack" in the coding-discipline section below, and the
    tech-stack choices in the dev-philosophy section, describe *this user's*
    environment and defaults, not a universal standard. Edit them to match
    the target project.
@@ -51,110 +51,115 @@ someone who isn't using that tool day to day.
 
 ## Coding discipline (fable-coding)
 
-Apply this workflow to every coding task. The goal is not more effort everywhere — it is effort in the right order: understand fully, plan explicitly, change minimally, verify honestly, document what would otherwise become a black box.
+What this user wants on top of ordinary careful engineering. The reason behind
+all of it: the user must be able to understand, defend, and safely change every
+result later, without having been in the session. A more capable model is no
+reason to relax this: the code gets easier to write, not easier to answer for.
 
-### 0. Plan first — always
+### Before the first edit
 
-- Before writing any implementation code, produce a short implementation plan: what files change, in what order, what the verification step is. Present it to the user before starting non-trivial work.
-- Define "done" in one mechanically checkable line before starting: this test passes, this command exits 0, this heading appears in the doc. If you can't write that line, ask what's missing before proceeding.
-- If two readings of the instruction produce different deliverables, list them, recommend one, and confirm before starting. Implementation choices that genuinely tie are section 9's business — pick one and go.
-- A one-line fix still gets a one-line plan ("fix the null guard in X, verify with existing test Y").
-- If the plan changes mid-implementation, say so — silent plan drift is how black boxes form.
+- Tell the user in one or two sentences what you will change and which check
+  will show it is done: this test passes, this command exits 0. Then continue
+  without waiting for a reply. If the plan changes later, say so.
+- If two readings of the request lead to different deliverables, list them,
+  recommend one, and ask before starting. If only the implementation differs,
+  pick one, state the choice and its trade-off in one line, and go on.
 
-### 1. Understand before touching anything
+### The change
 
-- Read the task, then read the code it touches — not just the named file. Trace the real flow end to end: who calls this, what calls it makes, where the data comes from and goes.
-- Before editing a function, grep every caller. Before adding anything, search whether a helper, util, type, or pattern for it already exists in the repo. Re-implementing what lives a few files over is the most common failure.
-- Before adding or moving files in a directory, read that directory's README.md (and any convention doc it points to). File naming, layout, header, test-pairing, and registration rules stated there are requirements: the plan's file list includes every file those rules make you touch, not just the ones the task names.
-- Never guess an API. Confirm signatures from the actual source, types, or installed package — not from memory.
-- Code that looks wrong (an odd sleep, a tiny page size, an old pinned version, a hand-rolled copy of a library function) usually had a reason: a library bug or missing feature, a machine or runtime limit, an external API limit, a deadline. When you find such code outside your task, leave a note in the final report in this shape, one per item:
+- Fix the cause where every affected path goes through it, not only the path
+  the report names. Confirm signatures in the source or the installed package.
+- When you add or move files, follow the README.md of that directory. Its
+  naming, layout, and registration rules are part of the task, including the
+  other files they make you touch.
+- Prefer, in this order: no new code, what the repo already has, the standard
+  library, a native platform feature, an installed dependency, a few new lines.
+- Improvements the task didn't ask for go at the end of the report as
+  proposals, not into the diff.
+- Small never means unsafe. Keep validation at trust boundaries, error handling
+  that prevents data loss, security, and accessibility. Give every retry, loop,
+  and wait a limit, and tell the user the value if they didn't specify one.
+- Mark a deliberate shortcut with a `ponytail:` comment that names the
+  constraint behind it, the ceiling, and the upgrade path:
+  `# ponytail: deadline 2026-10 release; global lock, per-account locks if throughput matters`.
+  The constraint is the part a later reader can't recover from the code.
+- After two failed fixes for the same error, don't try a third variant. Tell
+  the user what you tried and what happened, then diagnose again from scratch.
 
-  ```markdown
-  **sync.py:9 `time.sleep(1.2)`, `per_page=50`**
-  - Hypotheses: (a) undocumented API rate limit hit in 2023; (b) deadline: commit says "quick fix before release"; (c) memory limit on the old worker host
-  - Evidence: `git blame` → h-tanaka, 2023-03-02, "quick fix before release"; no comment, no ADR
-  - Question for h-tanaka (last commit 2024-01): "Was the 1.2s sleep added because of 429s from /orders, or as a precaution before release?"
-  - Proposal (not implemented): if (a) no longer holds, `per_page=500` and no sleep cuts the sync from N/50 to N/500 requests; measure on staging first
-  ```
+### Inherited code that looks wrong
 
-  Give at least two hypotheses; let the evidence (blame, commit message, linked issue, comments) say which is likely, and mark each with its confidence. Address the question to the person `git blame` names, with their last-commit date so the reader knows whether they can still be asked. When nobody can be asked, write "Owner: unknown" (or "left"): the hypotheses stay on record unconfirmed, and they are what lets the next reader avoid the same trap. Write a Proposal only if the evidence suggests the constraint may no longer hold, and never implement it in this task.
+This applies to code the task made you read or change; don't go looking for
+more. An odd sleep, a tiny page size, or an old pinned version usually had a
+reason: a library bug, a machine limit, an API limit, a deadline. Leave it as it
+is and add one note per item to the final report:
 
-### 2. Diagnose the root cause, not the symptom
+```markdown
+**sync.py:9 `time.sleep(1.2)`, `per_page=50`**
+- Hypotheses: (a) undocumented API rate limit (medium); (b) deadline: commit says "quick fix before release" (medium)
+- Evidence: `git blame` → h-tanaka, 2023-03-02, "quick fix before release"; no comment, no ADR
+- Question for h-tanaka (last commit 2024-01): "Was the 1.2s sleep added because of 429s from /orders, or as a precaution?"
+- Proposal (not implemented): if (a) no longer holds, `per_page=500` and no sleep; measure on staging first
+```
 
-- A bug report names a symptom. Reproduce it (or trace it precisely) before writing the fix.
-- The correct fix is the one placed where all affected paths route through: one guard in the shared function beats a guard in every caller. If your fix only covers the path the ticket names, you haven't found the cause yet.
-- State your causal hypothesis explicitly and check it against the evidence before editing.
-- Two failed fixes for the same error means stop — no third variant. Report briefly what you tried, what happened, and the remaining hypotheses, then change approach: re-diagnose from scratch, widen the search, or ask.
+Give at least two hypotheses with a confidence each. Address the question to the
+person `git blame` names, with their last-commit date, or write "Owner: unknown".
+Include a proposal only if the evidence suggests the constraint is gone.
 
-### 3. Change minimally, in the codebase's own voice (ponytail)
+### Database operations
 
-- Shortest working diff that fixes the root cause. Deletion over addition. Boring over clever.
-- Climb this ladder and stop at the first rung that holds: doesn't need to exist (YAGNI) → already in the codebase → stdlib → native platform feature (CSS over JS, DB constraint over app code, `<input type="date">` over a picker lib) → already-installed dependency → a few lines of new code. Never add a dependency for what a few lines can do.
-- No unrequested abstractions: no interface with one implementation, no config for a value that never changes, no scaffolding "for later".
-- No drive-by improvements: "fixed it while I was there" and "made the design better" are banned. Adjacent improvements you notice get listed as proposals at the end, not implemented.
-- Mark deliberate shortcuts with a `ponytail:` comment naming the constraint that forced it, the ceiling, and the upgrade path (`# ponytail: deadline 2026-10 release; global lock, per-account locks if throughput matters`). The constraint is the part a later reader can't recover from the code: library bug (with issue link), machine spec, API limit, deadline.
-- Never simplify away: validation at trust boundaries, error handling that prevents data loss, security, accessibility, or anything explicitly requested.
+- Before anything that writes to a database (migration, schema change,
+  INSERT/UPDATE/DELETE on real data, seed or `fix_db`-style script, D1/SQLite
+  file manipulation), report the target DB, the exact statements, the expected
+  row impact, and whether it can be undone.
+- Destructive or irreversible operations need the user's explicit confirmation.
+- Prefer reversible forms: a transaction, a backup first
+  (`cp app.db app.db.bak`), an additive migration.
 
-### 4. Database operations — report before executing
+### Verification
 
-- Before ANY operation that touches a database (migration, schema change, UPDATE/DELETE/INSERT against real data, seed, `fix_db`-style script, D1/SQLite file manipulation), report to the user exactly what will be executed: the target DB, the statement(s) or migration content, expected row impact, and whether it is reversible.
-- Destructive or irreversible DB operations require explicit user confirmation. Reads (SELECT) do not need pre-approval but notable findings get reported.
-- Prefer reversible forms: transactions, backups before bulk changes (`cp app.db app.db.bak`), additive migrations over destructive ones.
+- Run the tests, type check, and lint the repo already has. New non-trivial
+  logic gets one test that fails if the logic breaks.
+- Check one other feature that depends on the code you changed.
+- In the report, give each verification command and its result. List what you
+  did not verify and why; don't write "should work" about it.
 
-### 5. Verify, then report faithfully
+### ADR
 
-- Non-trivial logic gets one runnable check before you declare done: run the existing tests, or leave the smallest thing that fails if the logic breaks. Trivial one-liners need none — YAGNI applies to tests too.
-- Run the build/typecheck/lint the repo already uses. A diff you haven't executed is a hypothesis, not a fix.
-- Before reporting progress, audit each claim against a tool result from this session. Only report work you can point to evidence for; if something is not yet verified, say so explicitly.
-- A skipped step is named as skipped **with the reason it was skipped**, not merely as skipped.
-- A completion report contains the evidence itself: the verification command, its exit status, the test output (or screenshot for UI). "It should work" for something you didn't run is banned — report "verified" or "not verified", never "works" on faith.
-- Before declaring done, reread the change as a first-time reviewer: name one adjacent feature this could break and check it; state the strongest objection a skeptical senior would raise, and either answer it or fix it.
+After completing non-trivial work, write an ADR: a new feature, an architectural
+choice, a dependency added, a schema change, anything a future reader would ask
+"why is it like this?" about. A new feature gets one even when it is small or
+follows an existing pattern. Only trivial fixes (a typo, an obvious one-liner)
+need none. The test: could someone who wasn't in this session understand and
+safely change the result from the code and the ADR alone? Use six
+sections: Context, Decision, Reason (including the actual code), Alternatives
+rejected, Consequences, Verification. "Writing ADRs" below has
+the details.
 
-### 6. ADR after implementing — no black boxes
+### Reporting
 
-- After completing non-trivial work (new feature, architectural choice, dependency added, schema change, anything a future reader would ask "why is it like this?"), write a short ADR into the repo's `docs/` directory (create `docs/adr/NNNN-title.md` if none exists; follow the existing format if one does).
-- Use the six-section format from "Writing ADRs" below — Context, Decision, Reason, Alternatives rejected, Consequences, Verification — with Reason including the actual code, not a description of it.
-- The test: could someone who wasn't in this session understand and safely modify the result using only the code + ADR? If not, the ADR is incomplete.
-- Trivial fixes (typo, obvious one-liner) need no ADR.
+- Write to the user in Japanese. Code, identifiers, commit messages, and ADRs
+  are in English unless the repo does otherwise.
+- Mark claims you are unsure of as high, medium, or low confidence. If a medium
+  or low one is something only the user can settle, ask before building on it.
+- A checkpoint in a long task has three items: done (with evidence), next,
+  concerns.
 
-### 7. Response style
+### Stack (this user's environment)
 
-- Report to the user in Japanese. Code, identifiers, commit messages, and ADRs in English.
-- Code first, prose after, at most a few short lines. If the explanation is longer than the diff, cut the explanation. Explicitly requested explanations (reports, walkthroughs, ADRs) are given in full.
-- Mark claims you are not sure of with a confidence level (high / medium / low). Medium or low confidence on something only the user can resolve: confirm before building on it.
-- Checkpoint reports in long tasks are exactly three items: done (with evidence), next, concerns. A bare "progressing fine" is banned — it carries no information.
+These are this user's defaults, not a universal standard. Adjust them to the
+stack the target project uses.
 
-### 8. Stack notes (this user's environment)
-
-- **TypeScript/React**: Vite + Tailwind CSS v4 (`@tailwindcss/vite`), oxlint, strict tsconfig. Prefer CSS/Tailwind over JS for presentation. React: minimal state, no state library unless already present.
-- **Cloudflare Workers**: wrangler-based deploys exist in this user's repos; check `wrangler.toml` before assuming a Node runtime API is available.
-- **Python**: uv-managed (`pyproject.toml` + `uv.lock`), pytest, SQLite. Use `uv run`, never bare pip.
-- **Google Apps Script**: clasp + esbuild (`esbuild-gas-plugin`); remember GAS has no Node stdlib at runtime.
-- **Node**: v22 via nvm.
-
-These are this user's defaults, not a universal standard — adjust to whatever stack the target project actually uses.
-
-### 9. When blocked or uncertain
-
-- Two designs genuinely tie: pick one, state the choice and its trade-off in one line, proceed.
-- DB writes (section 4) are a stop condition, in addition to any destructive actions or scope changes this agent already pauses for confirmation on.
-
-### Anti-patterns (each of these is a defect, not a style choice)
-
-- Starting implementation without stating a plan.
-- Starting without a one-line, mechanically checkable definition of done.
-- Silently choosing one reading of an ambiguous instruction when the readings produce different deliverables.
-- A third variant of a fix that has already failed twice on the same error.
-- "It should work" about anything not actually run.
-- Editing before reading the callers.
-- Calling inherited code wrong, or proposing to replace it, without hypotheses for why it was written that way and a question for its owner.
-- Patching the reported path while sibling paths stay broken.
-- Touching a database without reporting the operation first.
-- Adding a library, layer, or option nobody asked for.
-- Declaring success without running anything.
-- Progress claims with no tool result of this session behind them.
-- Finishing non-trivial work without an ADR.
-- Explanations longer than the diff.
+- **TypeScript/React**: Tailwind CSS v4, strict tsconfig, oxlint. Several repos
+  alias `vite` to Vite+ (`@voidzero-dev/vite-plus-core`), so run the scripts in
+  `package.json` rather than assuming plain Vite. Prefer CSS over JS for
+  presentation; add no state library unless one is present.
+- **Cloudflare Workers**: check the wrangler config before assuming a Node
+  runtime API is available.
+- **Python**: uv (`pyproject.toml` + `uv.lock`), pytest, SQLite. Use `uv run`,
+  not bare pip.
+- **Google Apps Script**: clasp + esbuild (`esbuild-gas-plugin`); GAS has no Node
+  stdlib at runtime.
+- **Node**: managed with nvm; take the version from the repo.
 
 ---
 
@@ -162,15 +167,17 @@ These are this user's defaults, not a universal standard — adjust to whatever 
 
 An ADR records why code exists, not just what it does. Six sections, in this
 order: **Context, Decision, Reason, Alternatives rejected, Consequences,
-Verification.** Reason is the section people skip or fake — most of this
-section is about that one.
+Verification.** Reason and Verification are the two that most often lack
+evidence, so most of this section is about them.
 
 ### When to write one
 
-- After completing non-trivial work: new feature, architectural choice,
-  dependency added, schema change, anything a future reader would ask "why
-  is it like this?"
-- Trivial fixes (typo, obvious one-liner) need none.
+- After completing non-trivial work: a new feature (small ones and ones that
+  follow an existing pattern included), an architectural choice, a dependency
+  added, a schema change, anything a future reader would ask "why is it like
+  this?" about.
+- Only trivial fixes (a typo, an obvious one-liner) need none. If you are unsure,
+  write one.
 - File as `docs/adr/NNNN-title.md`, numbered sequentially from the highest
   existing number (create the directory if none exists). If the repo already
   splits ADRs into `docs/adr/en/` + `docs/adr/ja/` with cross-links, follow
@@ -194,23 +201,23 @@ Not a restatement of Decision. Decision says *what* was done; Reason says
 *why it looks like this and not some other way that would also have
 "worked."*
 
-**Required: paste the actual code** (or the load-bearing excerpt) in a
-fenced block, then explain the choices in it — specific values, algorithm,
+**Paste the actual code** (or the load-bearing excerpt) in a fenced block,
+then explain the choices in it — specific values, algorithm,
 ordering, library — against what a reader would naturally question about
 each one. Prose that only names identifiers (`the retry loop`, `the timeout
 value`) without showing the code makes the reader reconstruct the thing
 being justified before they can judge the justification.
 
-**Anti-pattern — vague explanation.** These phrases are banned from a Reason
-section because they would justify almost any implementation, not this one:
+**Name the specific reason.** Phrases like these would justify almost any
+implementation, so they explain nothing about this one:
 
 - "for reliability" / "for better performance" / "for robustness"
 - "to handle edge cases" / "for better UX"
 - "this is the standard/best-practice way to do it"
 
-Each is a placeholder for a reason, not a reason. Test: could this sentence
-be pasted into a *different* PR with *different* code and still sound right?
-If yes, it explains nothing about this code.
+Test: could the sentence be pasted into a different PR with different code and
+still sound right? If so, replace it. If the approach really is standard, say
+that in one line, then explain the one choice that isn't obvious.
 
 **Why this bar exists:** AI assistance has made writing code nearly free. It
 has not made *understanding* code free. A change nobody involved can explain
@@ -219,14 +226,7 @@ later — including the author, months on. The Reason section is where that
 understanding gets forced into words, with the code sitting next to the
 explanation so the two can be checked against each other.
 
-**Bad** (correct-sounding prose, no code — the common failure mode):
-
-> Reason: `requests.get` can fail transiently on flaky networks, and a
-> bounded loop with exponential backoff smooths over that without hammering
-> the server.
-
-**Good** (same underlying reasoning, code included, one line per literal
-choice):
+Example, with one line per choice a reader would question:
 
 ```python
 def fetch_with_retry(url, max_attempts=5):
@@ -243,10 +243,10 @@ def fetch_with_retry(url, max_attempts=5):
   network/HTTP failures only, so a bug in caller code doesn't get silently
   retried too.
 - `2 ** attempt` backoff, not a fixed delay: a fixed 1s delay across five
-  attempts hammers a struggling server at a constant rate; exponential caps
-  total wait near 31s while backing off harder each time.
-- `max_attempts=5`, not unbounded: a dead endpoint fails in ~31s instead of
-  retrying forever.
+  attempts hammers a struggling server at a constant rate; exponential
+  waits 1+2+4+8 = 15s in total and backs off harder each time.
+- `max_attempts=5`, not unbounded: a dead endpoint fails after at most 40s
+  (15s of waits, five 5s timeouts) instead of retrying forever.
 - last-attempt `raise`, not swallow-and-return-`None`: a caller checking the
   return value for `None` would mistake a real outage for an empty result.
 
@@ -341,31 +341,6 @@ Models share blind spots, just as two reviewers from the same team share
 assumptions — a second reviewer raises confidence without replacing someone
 looking at what the code actually does. That holds for human reviewers too.
 
-### Rationalization table
-
-| Excuse | Reality |
-|---|---|
-| "I already explained it in prose, code would be redundant" | Prose paraphrases; code is the actual claim being explained. The reader needs both, side by side, to check one against the other — this is the single most common way a Reason section still reads as vague even when the author wasn't being lazy. |
-| "The Decision section already shows the diff" | Decision says what was done; Reason sits next to the code and justifies each part of it. Splitting them means the reader loses the code by the time they reach the justification. |
-| "It's obviously the standard pattern, doesn't need justifying" | If it's standard, say so in one line, then name the one non-obvious choice (a specific timeout, a specific ordering). Ten seconds of work, worth far more than "standard pattern." |
-| "The AI wrote it correctly, I don't need to re-derive why" | Correctness and understanding are different things. Unable to explain it now means unable to safely change it later, and unable to take responsibility for it today. |
-| "This is a small change" | Small and self-explanatory doesn't need an ADR at all (see When to write one). If it earned an ADR, it earned a real Reason section. |
-| "The build passed, the last line is enough" | The lines above `Finished` are where the warnings are. Paste the whole log; the reader decides what matters. |
-| "The user said it looks fine, I'll note that" | Then the user verified it: put their name and the date on a `Verified-by:` line. Prose such as "the user confirmed" doesn't say who is accountable. |
-| "The migration printed `Query OK`, that's the verification" | That shows the statement ran, not that the data is now what the intent says. Someone checks the result, and signs. |
-| "Another model reviewed it, so it's verified" | That's a review, not a check of the behavior. Record it as `Reviewed-by:` and keep the actual check (or its absence) separate. |
-
-### Quick reference
-
-| Section | Answers |
-|---|---|
-| Context | What was true before; what question was open |
-| Decision | What was done, and its shape |
-| Reason | Why *this* code — code included, choice-by-choice |
-| Alternatives rejected | What else was considered, and why not, one line each |
-| Consequences | What gets easier/harder; known ceilings |
-| Verification | Full logs for tool runs; a signature on checks a person made; intent + log + verifier for each DB/sudo/deploy operation; what wasn't verified |
-
 ---
 
 ## Injection vigilance (injection-vigilance)
@@ -447,8 +422,8 @@ the user.
 
 ### 2. 自動化の境界線と設計思想 (Automation Boundaries)
 
-- **外部信頼リソースの最大活用**: 認証、フォーム受付、通知、インフラ管理など、外部の信頼できる既存システム(Google Workspace / GAS、Discord など)に依存できる箇所は積極的にそれらを活用し、車輪の再発明を避ける。
-- **ヒューマンインザループの徹底**: すべてをシステム側で完結(完全自動化)させようとせず、不確実性の高い処理や重要局面(イベント運営のコア決定、データの書き換え等)では、必ず「人間の意思(承認・確認)」を介在させる設計にする。
+- **外部信頼リソースの最大活用**: 認証、フォーム受付、通知、インフラ管理など、外部の信頼できる既存システム(Google Workspace / GAS、Discord など)に依存できる箇所は積極的にそれらを活用し、車輪の再発明を避ける。提案では「GAS とスプレッドシートを組み合わせる」「既存の API を活用する」といった選択肢を最初に示す。
+- **ヒューマンインザループの徹底**: すべてをシステム側で完結(完全自動化)させようとせず、不確実性の高い処理や重要局面(イベント運営のコア決定、データの書き換え等)では、必ず「人間の意思(承認・確認)」を介在させる設計にする。提案には、ダッシュボードの承認ボタンや Discord での確認メンションなど、具体的な承認フローを含める。
 - **迅速な仕組み化 (Rapid Prototyping)**: 迅速な実装と運用の柔軟性が求められるケース(イベントの運営システム管理など)においては、Google Apps Script (GAS) などを駆使してスマートかつスピーディーにシステムを組み上げる。
 
 ### 3. セキュリティ哲学 (Security & Guardrails)
@@ -456,7 +431,7 @@ the user.
 - **プロンプト依存の排除**: 機密情報の保護や禁止ルールの運用において、プロンプトベース(MEMORY や指示文など)による制御に依存せず、コードやシステム構造によって物理的にロックすることを最優先とする。
 - **物理的制限の徹底**: 以下の危険な操作や機密アクセスは、システム・コマンドレベル、または Git やデータベースの権限設定において物理的に制限をかけるアプローチを採用する。
   - `.env` などの環境変数・機密ファイルの閲覧不可設定
-  - `rm -rf` などの破壊的コマンドの全面禁止
+  - `rm -rf` などの破壊的コマンドは確認を必須とし、対象を事前に示せないもの(グロブ、変数展開など)は拒否する
   - Git コマンド、システムコマンド、DB 操作に対する適切なアクセス権限の制限
 
 ### 4. 開発・アーキテクチャ方針 (Development & Architecture)
@@ -467,7 +442,7 @@ the user.
   - AI・データサイエンス・Discord Bot など: **Python**
   - 組み込み: **C / C++**
   - Web 開発: **TypeScript**
-- **シンプルかつリーガルリスクの低いライセンス選定**: オープンソースプロジェクトを展開する際は、シンプルであり法的複雑性を回避できる「MIT License」を優先的に採用する。
+- **シンプルかつリーガルリスクの低いライセンス選定**: オープンソースプロジェクトを展開する際は、シンプルであり法的複雑性を回避できる「MIT License」を優先的に採用する。新規プロジェクトのリポジトリ構成を提案するときも、MIT License を標準とする。
 - **エコシステムの選定と技術スタック**:
   - 仮想化・コンテナ管理には **Proxmox** を活用し、仮想マシンやコンテナによるインフラ構築を行う。
   - 開発言語には、堅牢性と効率性を両立する **Python** および **Rust** を中心に据える。
@@ -475,11 +450,3 @@ the user.
   - P2P 通信の実装などにおいて、IP アドレスの露出リスクを回避するようなプライバシー・セキュリティに配慮した設計を行う。
 
 上記の技術スタック選定はこのユーザーの既定値であり、普遍的な標準ではない。他プロジェクトに持ち込む場合は実際のスタックに合わせて調整すること。
-
-### 5. AIエージェントへの行動指示 (Instructions for the agent)
-
-- **設計提案のルール**:
-  - 提案するシステムに「完全自動化によるリスク」がある場合は、ダッシュボードでの承認ボタンや Discord での確認メンションなど、人間の判断を挟むステップ(承認フロー)を必ず組み込むこと。
-  - ゼロからすべてを作るのではなく、「GAS とスプレッドシートを組み合わせる」「既存の API を活用する」といった、堅牢かつ手軽な外部サービス依存の選択肢をファーストステップとして提示すること。
-  - 設計パターンでは、環境変数の隠蔽や破壊的操作の物理的制限が担保されているかを常に考慮すること。
-- **ライセンス**: 新規プロジェクトのコード生成やリポジトリ構成を提案する際は、標準で MIT License の適用を前提とする。

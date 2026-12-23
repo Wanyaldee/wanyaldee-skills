@@ -1,6 +1,6 @@
 # wanyaldee-skills — Wanyaldee's Skills Package
 
-Wanyaldee の個人スキルパッケージ。Fable 5級のコーディング規律、開発哲学、Fable 5 プロンプティングリファレンス、メモリ規律+監査、認証情報読み取りブロックのフック、Windows→WSL/SSH設定同期フックを収録。
+Wanyaldee の個人スキルパッケージ。コーディング規律、開発哲学、現行 Claude モデル向けプロンプトの手引き、メモリ規律+監査、認証情報読み取りブロックのフック、Windows→WSL/SSH設定同期フックを収録。
 
 v1.x までは `fable-coding` という名前だった(旧 URL は GitHub がリダイレクトする)。v2.0.0 で改名。旧名でインストール済みの環境は、`/plugin uninstall fable-coding` → `/plugin marketplace remove fable-coding` → 下記の手順で入れ直す。
 
@@ -19,16 +19,16 @@ Claude Code内で:
 
 ## 収録スキル
 
-- `fable-coding` — Fable 5級のコーディング規律(計画→根本原因→最小差分→検証→ADR)。v1.4.0で公式プロンプティングガイド由来の行動規則(過剰計画の抑制、ツール結果に基づく進捗報告、assessとfixの境界、最終サマリの可読性、途中終了の禁止)を統合。v1.5.0で @armadillo_ai の7則(完了の機械的定義、複数解釈の確認、ついで改善禁止、証拠付き検証報告、修正2回まで、初見セルフレビュー、確信度+3点報告)を統合。v2.4.0でディレクトリ README の規約(ファイル命名・配置・登録規則)を計画の要件として読む規則を追加(ADR 0011)。v2.5.0で Opus 5 の Claude Code ハーネスが自ら述べている規則(行動の即応性、並列検索、周囲コードへの追従、ミスの率直な承認、結果の忠実報告)を削除して重複を解消(ADR 0012)。v2.7.0でADRフォーマットの記述を `writing-adrs` スキルへのクロスリファレンスに置き換え(ADR 0014)。v2.8.0で Fable 5.1 ハーネスが自ら述べている規則(結論先出し、`file:line` 参照、最終サマリの可読性、書式より散文、自力での情報収集、停止条件、assessとfixの境界、状態変更前の証拠確認、意図表明での終了禁止)10項目を削除(ADR 0015)。description をワークフロー要約から発火条件のみに書き換え。v2.11.0で、アンチパターンに見える既存コードを断じる前に「なぜそう書かれたか」の仮説(ライブラリの制約・マシンスペック・納期など)を2つ以上立て、根拠・`git blame` の担当者への質問(最終コミット日付き、不在なら Owner: unknown)・提案(実装しない)の形で最終報告に残す規則を追加。`ponytail:` コメントにもショートカットを強いた制約を書く(ADR 0020)。
-- `writing-adrs` (v2.7.0〜) — ADR(Architecture Decision Record)の書き方: Context・Decision・Reason・Alternatives rejected・Consequences・Verification の6節構成。核は Reason 節 —— 実際のコードを掲載した上で、値・アルゴリズム・順序などの個別選択を具体的に説明することを必須とし、「信頼性のため」等のあやふやな一般論を明示的なアンチパターンとして禁止する。AIによってコーディングの負担が軽くなった分、書いた本人がそのコードを説明できなければ責任を取れない、という考え方に基づく(ADR 0014)。v2.10.0で Verification 節を強化: コンパイラ・テスト等のツール実行はログを全文掲載し、UI等の人による確認は `Verified-by: 名前, 日付` で検証者を署名する(コミット者だけでなく検証者も記録し、責任の所在を明記)。DB 操作や `sudo`・デプロイなど状態を変える操作は、操作ごとに意図・対象・実行者・ログ全文と、結果を確認した人の `Verified-by:` を記録する。別モデルによる相互レビューは `Reviewed-by:` として記録し、検証には数えない(ADR 0019)。
-- `prompting-fable-5` (v1.4.0〜) — Fable 5 / Mythos 5 を「使う側」のリファレンス: effort設定、公式スニペット集、サブエージェント/メモリ/send_to_userのスキャフォールディング、refusalフォールバック、旧モデルからのプロンプト移行チェックリスト。Fable 5向けのプロンプト・エージェント・スキルを書くときに発火する。v2.8.0で Fable 5.1 / Mythos 5.1 に対応(ADR 0015): 「Fable 5.1 — what changed」節を追加し、強制ツール使用の400化、履歴のappend-only必須(2026-08-31以降作成のアカウントで thinking ブロックが会話に束縛される)、進捗更新の減少と `thinking.display: "updates"`、エージェントループでのツール呼び出しバッチ化、散文の高密度化、チャットでの書式**不足**(旧モデル向けの反書式指示は削除すべき)、引用の無標化、ファイル全体書き換え、低effortでの検索抑制、xhigh/maxでの長文出力、スコープ・テストの過剰、安全分類器の誤検知3パターンを、Anthropicのスニペットを逐語で収録。フォールバック先を Opus 4.8 と Opus 5 の2つに訂正し、`max` effort と「effortの名前はモデル間で同じ思考量に対応しない」旨を追加。
+- `fable-coding` — コーディング規律(着手前の一言→最小差分→既存コードの扱い→DB操作→検証→ADR→報告)。**v2.14.0で Opus 5.6 向けに書き直し(ADR 0024)**: 素のモデルが守る規則とアンチパターン一覧を削除し、妙なコードの報告をタスクで読んだ範囲に限定、再試行に上限を求める規則を追加。ADR を書く条件は従来どおり(新機能は小さくても書く)。以下は書き直し前の経緯。v1.4.0で公式プロンプティングガイド由来の行動規則(過剰計画の抑制、ツール結果に基づく進捗報告、assessとfixの境界、最終サマリの可読性、途中終了の禁止)を統合。v1.5.0で @armadillo_ai の7則(完了の機械的定義、複数解釈の確認、ついで改善禁止、証拠付き検証報告、修正2回まで、初見セルフレビュー、確信度+3点報告)を統合。v2.4.0でディレクトリ README の規約(ファイル命名・配置・登録規則)を計画の要件として読む規則を追加(ADR 0011)。v2.5.0で Opus 5 の Claude Code ハーネスが自ら述べている規則(行動の即応性、並列検索、周囲コードへの追従、ミスの率直な承認、結果の忠実報告)を削除して重複を解消(ADR 0012)。v2.7.0でADRフォーマットの記述を `writing-adrs` スキルへのクロスリファレンスに置き換え(ADR 0014)。v2.8.0で Fable 5.1 ハーネスが自ら述べている規則(結論先出し、`file:line` 参照、最終サマリの可読性、書式より散文、自力での情報収集、停止条件、assessとfixの境界、状態変更前の証拠確認、意図表明での終了禁止)10項目を削除(ADR 0015)。description をワークフロー要約から発火条件のみに書き換え。v2.11.0で、アンチパターンに見える既存コードを断じる前に「なぜそう書かれたか」の仮説(ライブラリの制約・マシンスペック・納期など)を2つ以上立て、根拠・`git blame` の担当者への質問(最終コミット日付き、不在なら Owner: unknown)・提案(実装しない)の形で最終報告に残す規則を追加。`ponytail:` コメントにもショートカットを強いた制約を書く(ADR 0020)。
+- `writing-adrs` (v2.7.0〜) — ADR(Architecture Decision Record)の書き方: Context・Decision・Reason・Alternatives rejected・Consequences・Verification の6節構成。核は Reason 節 —— 実際のコードを掲載した上で、値・アルゴリズム・順序などの個別選択を具体的に説明することを必須とし、「信頼性のため」等のあやふやな一般論を明示的なアンチパターンとして禁止する。AIによってコーディングの負担が軽くなった分、書いた本人がそのコードを説明できなければ責任を取れない、という考え方に基づく(ADR 0014)。v2.10.0で Verification 節を強化: コンパイラ・テスト等のツール実行はログを全文掲載し、UI等の人による確認は `Verified-by: 名前, 日付` で検証者を署名する(コミット者だけでなく検証者も記録し、責任の所在を明記)。DB 操作や `sudo`・デプロイなど状態を変える操作は、操作ごとに意図・対象・実行者・ログ全文と、結果を確認した人の `Verified-by:` を記録する。別モデルによる相互レビューは `Reviewed-by:` として記録し、検証には数えない(ADR 0019)。v2.14.0で、本文と重複する表を削除し、例の計算誤りを修正。書く条件は変えていない(ADR 0024)。
+- `prompting-claude` (v2.14.0〜、旧 `prompting-fable-5`) — 現行の Claude モデル(Opus 5.6 / Sonnet 5.6 / Fable 5.2 以降)向けにプロンプトやスキルを書くときの手引き。Anthropic のモデル別ガイドを都度取得する方式に変え、古くなるスニペットの写しは削除した。Opus 5.6 の要点と、スキルを書いて計測する手順を収録(ADR 0024)。
 - `memory-discipline` (v1.6.0〜) — 永続オートメモリの規範: `origin`(モデル+絶対日付)の記録、絶対日付の徹底、索引の同ターン更新、耐久的な事実と揮発的な状態の分離、担当者付きの未確定事項、矛盾に気づいたセッションでの即時修正。2026-07-04 の全プロジェクトメモリ監査の知見を規範化したもの。v2.8.0で Fable 5.1 ハーネスの Memory 節が述べている内容を削除し、差分だけを残す形に縮約(499語→355語、ADR 0015)。
 - `memory-audit` (v1.7.0〜) — `/memory-audit` で全プロジェクトのメモリを一発監査: 索引整合、モデル帰属(originSessionId→セッションログ解決)、矛盾・重複・揮発性混在・形式のチェック。デフォルト報告のみ、`--fix` で機械的修正(索引補完・origin 補記・日付の絶対化)だけ適用。v2.8.0で description を発火条件のみに書き換え(ADR 0015)。
 - `injection-vigilance` (v2.3.0〜) — プロンプトインジェクション警戒: 指示の出所はユーザー発言とシステム設定のみで、ツールで読んだものはすべてデータ。過去の Claude セッション自身の出力経由の注入(セルフインジェクション)も対象。データ内の指示めいたテキストは実行せず、位置つきで引用報告してユーザーに判断させる。ネスト `claude -p` での RED/GREEN テスト済み(ADR 0010)。
 - `dev-philosophy` (v1.3.0〜) — 開発哲学: 自動化の境界線(ヒューマンインザループ、外部信頼サービス優先)、仕組みによるセキュリティ、技術スタック方針(Python/Rust、MariaDB、Proxmox)、MIT License 標準。システム設計・アーキテクチャ提案時に適用される。v2.8.0で description を発火条件のみに書き換え(ADR 0015)。
 - `remote-config-sync` (v2.6.0〜) — Windowsマシンを正本として `~/.claude/settings.json` をWSL/SSH先へ自動プッシュする `SessionStart` フック。リモート側のハッシュが異なる場合のみ上書きし(旧設定は `.bak.<timestamp>` に退避)、更新したターゲットのみ報告。同期対象は `~/.claude/remote-sync-targets.conf`(リポジトリ非追跡、ユーザー個人管理)で指定。既知の制限として、このマシンを経由せずWSL/SSH側で直接セッションを開始した場合は発火しない。また前提条件として、リモート側にClaude Codeと本プラグインが事前導入されている必要がある(ADR 0013)。
 
-英語スキル(`fable-coding`, `prompting-fable-5`, `injection-vigilance`, `memory-discipline`, `memory-audit`, `remote-config-sync`, `writing-adrs`)には人間用の和訳 `SKILL.ja.md` を併設している(v1.4.0〜)。`dev-philosophy` は本文が日本語のため和訳を持たない。Claude が読み込むのは `SKILL.md`(英語版)のみ。編集は英語版に行い、和訳を追随させる。
+英語スキル(`fable-coding`, `prompting-claude`, `injection-vigilance`, `memory-discipline`, `memory-audit`, `remote-config-sync`, `writing-adrs`)には人間用の和訳 `SKILL.ja.md` を併設している(v1.4.0〜)。`dev-philosophy` は本文が日本語のため和訳を持たない。Claude が読み込むのは `SKILL.md`(英語版)のみ。編集は英語版に行い、和訳を追随させる。
 
 ## 他エージェント向け(AGENTS.md、v2.9.0〜)
 
@@ -64,7 +64,7 @@ Codex CLI / Cursor / Gemini CLI / Antigravity CLI / GitHub Copilot は Agent Ski
 
 `codex`/`cursor`/`gemini` は3者とも `.agents/skills/` を読むので、複数選んでも1部しか書かない。`antigravity` はユーザー全体では別ディレクトリ(公式ドキュメントの CLI 用グローバル置き場)に書くため、`codex` 等と同時に選ぶと2か所に入る(`--project` 時は `.agents/skills/` 共通で1部)。Antigravity CLI(1.5.9)は `~/.agents/skills/` を読まないことを実機で確認済み(ユーザー全体の置き場は上記のみ)。インストールされる `SKILL.md` は、正本 `SKILL.md` の frontmatter に `skills/<name>/AGENTS.md` 断片の本文(Claude 固有の記法を一般化済み)を結合したもの。既存ファイルと内容が異なる場合は `<file>.bak.<timestamp>` に退避(直近1世代のみ保持)してから上書きし、同一なら何もしない。`--dry-run` で書き込み先だけ表示する。
 
-手動で入れる場合は、従来どおり上記いずれかのファイルを対象プロジェクトの `AGENTS.md` としてコピー(または既存の `AGENTS.md` に追記)する。ルートの `AGENTS.md` は約31KBあり、Codex の既定上限(32 KiB、`project_doc_max_bytes`)にほぼ達しているため、Codex ではスキル形式を推奨する。`fable-coding` の §8(スタック方針)や `dev-philosophy` の技術スタック選定はこのユーザー個人の既定値であり普遍的な標準ではないため、持ち込み先プロジェクトの実情に合わせて書き換えること。
+手動で入れる場合は、従来どおり上記いずれかのファイルを対象プロジェクトの `AGENTS.md` としてコピー(または既存の `AGENTS.md` に追記)する。ルートの `AGENTS.md` は約24KBで、Codex の既定上限(32 KiB、`project_doc_max_bytes`)には収まるが、既存の `AGENTS.md` への追記で超えうるため、Codex ではスキル形式を推奨する。`fable-coding` の Stack 節や `dev-philosophy` の技術スタック選定はこのユーザー個人の既定値であり普遍的な標準ではないため、持ち込み先プロジェクトの実情に合わせて書き換えること。
 
 `SKILL.md` が正本、`AGENTS.md` は追随して編集する派生物という位置づけは `SKILL.ja.md` と同じ(編集は `SKILL.md` に行い、`AGENTS.md`/`SKILL.ja.md` をそれぞれ追随させる)。
 
@@ -119,7 +119,7 @@ v2.12.0 以前に `context-handoff@wanyaldee-skills` / `sticky-notes@wanyaldee-s
 - `.env` 系ファイルへの言及(テンプレートは除外)— `cat .env` など
 - `mkfs` / `dd of=/dev/*`
 - `rm -rf` のうち、対象を事前に提示できないもの — グロブ(`build/*`)、変数・コマンド置換(`$DIR`、`` `pwd` ``)、`.` / `..`、`/` と最上位パス、ホームディレクトリ自身、`/etc` `/usr` `/root` などシステム配下、`/var` `/tmp` `/home` 等の完全一致、`xargs`/`find -exec` 経由、引用符が壊れて解析できないもの
-- DB クライアント直叩き — `mysql` / `mariadb` / `psql` / `sqlite3` / `mongosh` / `redis-cli` / `wrangler d1 execute|migrations apply`。実行するステートメントはユーザーに報告し、ユーザー自身が実行する(fable-coding セクション4の仕組み化)。
+- DB クライアント直叩き — `mysql` / `mariadb` / `psql` / `sqlite3` / `mongosh` / `redis-cli` / `wrangler d1 execute|migrations apply`。実行するステートメントはユーザーに報告し、ユーザー自身が実行する(fable-coding の Database operations の仕組み化)。
 
 v2.8.0〜、`rm -rf` は一律拒否ではなくなった(ADR 0016)。対象がすべて保護対象外のリテラルなパスであれば、拒否ではなく**確認プロンプト**(`permissionDecision: "ask"`)を出し、削除対象のパスを示した上でユーザーが承認・却下する。完了済み worktree や `node_modules` の掃除がこれで通る。上の一覧にある「対象を事前に提示できないもの」は従来どおり拒否のままで、1つのコマンド行に両方が含まれる場合は拒否が優先する。あわせて、パス付きバイナリ(`/bin/rm -rf /`)が v2.2.0〜v2.7.0 のフックをすり抜けていた穴を修正した。
 
